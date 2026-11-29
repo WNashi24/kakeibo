@@ -857,15 +857,24 @@
           if (parsed.store) document.getElementById('recStore').value = parsed.store;
           if (parsed.total) document.getElementById('recAmount').value = parsed.total;
         }
-      } catch (e) {
-      } finally {
+         } catch (e) {
+      console.error(e);
+      if (statusEl) {
+        statusEl.textContent = '読み取りエラー: ' + e.message;
+        statusEl.classList.remove('hidden');
+      }
+      alert('読み取りに失敗しました: ' + e.message);
+    } finally {
+      if (!statusEl.textContent.startsWith('読み取りエラー')) {
         statusEl.classList.add('hidden');
       }
+      }
+      
     }
 
     function updateMessageAfterExpense() {
       const totalSpent = state.logs.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0);
-      const ratio = (state.monthlyBudget - totalSpent) / state.monthlyBudget;
+      const ratio = (state.monthly　Budget - totalSpent) / state.monthlyBudget;
       const iconEl = document.getElementById('aiIcon');
       const msgEl = document.getElementById('aiMessage');
 
