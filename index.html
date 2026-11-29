@@ -524,7 +524,6 @@
       { id: 'stationery', name: '文房具', emoji: '✏️' },
       { id: 'medical', name: '医療費', emoji: '🏥' }
     ];
-
     let state = {
       monthlyBudget: 50000,
       weeklyBudget: 12000,
@@ -906,13 +905,10 @@
       statusEl.classList.add('hidden');
     }
   }
-    }
-      
-    }
-
+}
     function updateMessageAfterExpense() {
       const totalSpent = state.logs.filter(i => i.type === 'expense').reduce((s, i) => s + i.amount, 0);
-      const ratio = (state.monthly　Budget - totalSpent) / state.monthlyBudget;
+      const ratio = (state.monthlyBudget - totalSpent) / state.monthlyBudget;
       const iconEl = document.getElementById('aiIcon');
       const msgEl = document.getElementById('aiMessage');
 
