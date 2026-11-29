@@ -846,15 +846,15 @@
     }
 
     const modelsData = await modelsRes.json();
+        const candidates = (modelsData.models || []).filter((m) =>
+      (m.supportedGenerationMethods || []).includes('generateContent')
+    );
+
     const validModel =
-      (modelsData.models || []).find(
-        (m) =>
-          (m.supportedGenerationMethods || []).includes('generateContent') &&
-          /flash/i.test(m.name)
-      ) ||
-      (modelsData.models || []).find((m) =>
-        (m.supportedGenerationMethods || []).includes('generateContent')
-      );
+      candidates.find((m) => /gemini-3\.8.*flash|flash.*3\.8/i.test(m.name)) ||
+      candidates.find((m) => /3\.8|3\./i.test(m.name) && /flash/i.test(m.name)) ||
+      candidates.slice().reverse().find((m) => /flash/i.test(m.name)) ||
+      candidates[0];
 
     if (!validModel) {
       throw new Error('このAPIキーで利用可能なモデルが見つかりませんでした');
