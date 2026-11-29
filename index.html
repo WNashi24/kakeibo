@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>おうち家計簿 - 費目選択＆まとめ買い対応</title>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #FAF7F2;
+      --card-bg: #FFFFFF;
+      --text-main: #4A403A;
+      --text-sub: #8C7F77;
+      --border-color: #EAE2D6;
+      --accent-brown: #8C6D53;
+      --accent-soft: #F5EFE6;
+      --green: #7FA98E;
+      --yellow: #E5B95C;
+      --red: #D97B66;
+      --nmd-bg: #F2F7F4;
+      --nmd-border: #C5DEC9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Zen Maru Gothic', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px;
+    }
+
+    .app-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .settings-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* ノーマネーデー */
+    .nmd-banner {
+      background: var(--nmd-bg);
+      border: 1.5px solid var(--nmd-border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nmd-label { font-size: 0.78rem; color: var(--text-sub); font-weight: 500; display: block; }
+    .nmd-count { font-size: 1.15rem; font-weight: 700; color: #4E7A5E; }
+
+    .nmd-btn {
+      background: var(--green);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #668E74;
+    }
+    .nmd-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #668E74; }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 4px 12px rgba(74, 64, 58, 0.04);
+    }
+
+    /* ゲージ */
+    .gauge-block { margin-bottom: 16px; }
+    .gauge-block:last-child { margin-bottom: 0; }
+    .gauge-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+    .gauge-title { font-size: 0.9rem; font-weight: 700; color: var(--text-sub); }
+    .gauge-amount { font-size: 1.45rem; font-weight: 700; }
+    .gauge-amount.weekly { font-size: 1.2rem; }
+    .gauge-sub { font-size: 0.8rem; color: var(--text-sub); }
+
+    .progress-track {
+      width: 100%; height: 22px; background-color: #EFECE6;
+      border-radius: 12px; overflow: hidden; padding: 3px;
+    }
+    .progress-track.weekly { height: 16px; }
+    .progress-fill {
+      height: 100%; border-radius: 9px; background-color: var(--green);
+      transition: width 0.5s ease, background-color 0.5s ease;
+    }
+    .daily-guide { margin-top: 8px; font-size: 0.82rem; color: var(--text-sub); text-align: right; }
+
+    /* AI吹き出し */
+    .message-box {
+      background: #FDFBF7;
+      border: 1px dashed #D8CBB8;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+    .message-icon { font-size: 1.4rem; line-height: 1.2; }
+
+    /* タブ */
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1; padding: 9px; border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: #FAF7F2; color: var(--text-sub);
+      font-family: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent-brown); color: white; border-color: var(--accent-brown); }
+
+    /* 費目アイコングリッド */
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .cat-chip {
+      border: 1.5px solid var(--border-color);
+      background: #FAF7F2;
+      border-radius: 12px;
+      padding: 7px 4px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.15s ease;
+    }
+
+    .cat-chip .cat-emoji { font-size: 1.15rem; }
+
+    .cat-chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent-brown);
+      color: var(--accent-brown);
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(140, 109, 83, 0.12);
+    }
+
+    .add-cat-btn {
+      background: none;
+      border: 1px dashed var(--accent-brown);
+      color: var(--accent-brown);
+      border-radius: 10px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 複数費目の内訳入力 */
+    .split-box {
+      background: #FAF7F2;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .split-mode-toggle {
+      display: flex;
+      gap: 6px;
+      font-size: 0.76rem;
+    }
+
+    .mode-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: white;
+      color: var(--text-sub);
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .mode-pill.active {
+      background: var(--accent-brown);
+      color: white;
+      border-color: var(--accent-brown);
+      font-weight: 700;
+    }
+
+    .split-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .split-row input {
+      width: 120px;
+      padding: 6px 8px;
+      font-size: 0.85rem;
+    }
+
+    /* レシートアップロードエリア */
+    .upload-box {
+      border: 2px dashed #D8CBB8;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      background: #FAF7F2;
+      cursor: pointer;
+      display: block;
+      margin-bottom: 10px;
+    }
+    .upload-box input { display: none; }
+
+    .preview-area {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .receipt-thumb {
+      max-height: 150px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: #FFF;
+    }
+
+    .input-group { display: flex; flex-direction: column; gap: 10px; }
+    .input-row { display: flex; gap: 8px; }
+
+    input[type="number"], input[type="text"], input[type="password"] {
+      width: 100%; padding: 10px 12px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px; font-family: inherit; font-size: 0.92rem;
+      background: #FFFDF9; color: var(--text-main);
+    }
+
+    .submit-btn {
+      width: 100%; padding: 12px;
+      background: var(--accent-brown); color: white;
+      border: none; border-radius: 14px;
+      font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    }
+
+    /* 履歴 */
+    .history-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 10px; color: var(--text-sub); }
+    .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+    .history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; background: #FAF7F2; border-radius: 12px; font-size: 0.85rem; gap: 8px;
+    }
+    .history-item.nmd-item { background: var(--nmd-bg); color: #4E7A5E; font-weight: 700; }
+
+    .cat-badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-brown);
+      border-radius: 8px;
+      padding: 1px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .mini-btn {
+      background: white; border: 1px solid var(--border-color);
+      border-radius: 8px; padding: 4px 8px; font-size: 0.75rem;
+      color: var(--text-main); cursor: pointer; font-family: inherit;
+    }
+    .mini-btn.receipt-view { background: #FFF8EB; border-color: #E5C890; color: #8C6D53; font-weight: 700; }
+
+    /* モーダル */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(74, 64, 58, 0.5);
+      display: none; justify-content: center; align-items: center; padding: 16px; z-index: 100;
+    }
+    .modal-card {
+      background: var(--card-bg); border-radius: 20px; padding: 20px;
+      width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px;
+      max-height: 90vh; overflow-y: auto;
+    }
+
+    .leaf {
+      position: fixed; top: -20px; font-size: 1.4rem; pointer-events: none;
+      animation: fall 2.5s linear forwards; z-index: 200;
+    }
+    @keyframes fall { to { transform: translateY(105vh) rotate(360deg); opacity: 0; } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="app-title">🌿 おうち家計簿</div>
+      <button class="settings-btn" onclick="openSettings()">⚙️ 予算・AI設定</button>
+    </header>
+
+    <!-- ノーマネーデー -->
+    <div class="nmd-banner">
+      <div>
+        <span class="nmd-label">今月のノーマネーデー</span>
+        <span class="nmd-count">✨ <span id="nmdCountDisplay">0</span> 回達成</span>
+      </div>
+      <button class="nmd-btn" onclick="recordNoMoneyDay()">今日はお金を使わなかった✨</button>
+    </div>
+
+    <!-- ゲージカード -->
+    <div class="card">
+      <div class="gauge-block">
+        <div class="gauge-header">
+          <span class="gauge-title">今月ののこり予算</span>
+          <div>
+            <span class="gauge-amount" id="monthlyRemain">50,000</span>
+            <span class="gauge-sub">円 / <span id="monthlyTotal">50,000</span>円</span>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="monthlyBar" style="width: 100%;"></div>
+        </div>
+        <div class="daily-guide" id="dailyGuide">1日あたりの目安：約 1,666円</div>
+      </div>
+
+      <div class="gauge-block">
+        <div class="gauge-header">
+          <span class="gauge-title">今週ののこり予算</span>
+          <div>
+            <span class="gauge-amount weekly" id="weeklyRemain">12,000</span>
+            <span class="gauge-sub">円 / <span id="weeklyTotal">12,000</span>円</span>
+          </div>
+        </div>
+        <div class="progress-track weekly">
+          <div class="progress-fill" id="weeklyBar" style="width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- メッセージ -->
+    <div class="message-box">
+      <div class="message-icon" id="aiIcon">☕</div>
+      <div id="aiMessage">費目は複数えらべます。まとめ買いのレシートも「食費＋日用品」のように記録できますよ。</div>
+    </div>
+
+    <!-- 入力カード -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabManual" onclick="switchTab('manual')">✍️ 手入力で記録</button>
+        <button class="tab-btn" id="tabReceipt" onclick="switchTab('receipt')">📷 レシート写真から記録</button>
+      </div>
+
+      <!-- 共通：費目選択エリア -->
+      <div>
+        <div class="section-label">
+          <span>費目をえらぶ（複数選択OK）</span>
+          <button class="add-cat-btn" onclick="openAddCategoryModal()">＋ 費目を作る</button>
+        </div>
+        <div class="category-grid" id="categoryGrid"></div>
+
+        <!-- 2つ以上選ばれたときの表示 -->
+        <div id="multiCatBox" class="split-box hidden">
+          <div class="split-mode-toggle">
+            <button type="button" class="mode-pill active" id="modeTotalBtn" onclick="setSplitMode('total')">合計金額で1件記録</button>
+            <button type="button" class="mode-pill" id="modeSplitBtn" onclick="setSplitMode('split')">費目ごとに金額を分ける</button>
+          </div>
+          <div id="splitInputsArea" class="hidden"></div>
+        </div>
+      </div>
+
+      <!-- 手入力パネル -->
+      <div id="panelManual" class="input-group" style="margin-top: 8px;">
+        <div class="input-row">
+          <input type="number" id="inputAmount" placeholder="合計金額（例: 2480）" inputmode="numeric">
+          <input type="text" id="inputMemo" placeholder="メモ（例: 食材と洗剤）">
+        </div>
+        <button class="submit-btn" onclick="submitExpense('manual')">使った金額を記録する</button>
+      </div>
+
+      <!-- レシート写真パネル -->
+      <div id="panelReceipt" class="hidden" style="margin-top: 8px;">
+        <label class="upload-box">
+          <input type="file" id="receiptFileInput" accept="image/*" onchange="handleReceiptUpload(event)">
+          <div style="font-size: 1.5rem; margin-bottom: 2px;">🧾📸</div>
+          <div style="font-weight: 700; font-size: 0.9rem;">レシートを撮影 / 写真を選ぶ</div>
+          <div style="font-size: 0.75rem; color: var(--text-sub);">画像も保存して、あとから購入品を見返せます</div>
+        </label>
+
+        <div id="scanStatus" class="hidden" style="text-align:center; padding:10px; color:var(--accent-brown); font-weight:700; font-size:0.85rem;">
+          🔍 AIがレシートから日付・店名・金額を読み取っています...
+        </div>
+
+        <div id="receiptConfirmArea" class="preview-area hidden">
+          <img id="receiptPreviewImg" class="receipt-thumb" alt="レシートプレビュー">
+          <div class="input-row">
+            <input type="text" id="recDate" placeholder="日付 (例: 11/29)">
+            <input type="text" id="recStore" placeholder="店名 (例: 〇〇スーパー)">
+          </div>
+          <input type="number" id="recAmount" placeholder="合計金額（円）" inputmode="numeric">
+          <button class="submit-btn" onclick="submitExpense('receipt')">この内容とレシート画像を保存する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 履歴カード -->
+    <div class="card">
+      <div class="history-title">最近のきろく</div>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+  </div>
+
+  <!-- 新しい費目を作るモーダル -->
+  <div class="modal-overlay" id="addCatModal">
+    <div class="modal-card">
+      <h3 style="font-size: 1.05rem;">🏷️ 新しい費目を作る</h3>
+      <div>
+        <label style="font-size: 0.8rem; color: var(--text-sub);">アイコン（絵文字1つ）</label>
+        <input type="text" id="newCatEmoji" placeholder="例: 🐾 / 🎁 / 💇" maxlength="4">
+      </div>
+      <div>
+        <label style="font-size: 0.8rem; color: var(--text-sub);">費目名</label>
+        <input type="text" id="newCatName" placeholder="例: ペット費・交際費">
+      </div>
+      <div class="input-row" style="margin-top: 6px;">
+        <button class="tab-btn" onclick="closeAddCategoryModal()">キャンセル</button>
+        <button class="submit-btn" onclick="addCustomCategory()">追加する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-card">
+      <h3 style="font-size: 1.05rem;">⚙️ 予算・AI読取の設定</h3>
+      <div>
+        <label style="font-size: 0.8rem; color: var(--text-sub);">今月の予算（円）</label>
+        <input type="number" id="settingMonthly">
+      </div>
+      <div>
+        <label style="font-size: 0.8rem; color: var(--text-sub);">1週間の予算目安（円）</label>
+        <input type="number" id="settingWeekly">
+      </div>
+      <div style="border-top: 1px dashed var(--border-color); padding-top: 10px;">
+        <label style="font-size: 0.8rem; color: var(--text-sub);">Gemini APIキー（自動読み取り用・任意）</label>
+        <input type="password" id="settingApiKey" placeholder="AIzaSy...">
+      </div>
+      <div class="input-row" style="margin-top: 6px;">
+        <button class="tab-btn" onclick="closeSettings()">閉じる</button>
+        <button class="submit-btn" onclick="saveSettings()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- レシート画像閲覧モーダル -->
+  <div class="modal-overlay" id="imageViewModal" onclick="closeImageView()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="modalReceiptTitle" style="font-size:0.95rem;">🧾 レシート詳細</strong>
+        <button class="mini-btn" onclick="closeImageView()">✕ 閉じる</button>
+      </div>
+      <img id="modalReceiptImg" style="width:100%; border-radius:12px; border:1px solid var(--border-color);" alt="保存されたレシート">
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CATEGORIES = [
+      { id: 'food', name: '食費', emoji: '🥦' },
+      { id: 'daily', name: '日用品費', emoji: '🧴' },
+      { id: 'hobby', name: '趣味娯楽費', emoji: '🎨' },
+      { id: 'comm', name: '通信費', emoji: '📱' },
+      { id: 'transport', name: '交通費', emoji: '🚃' },
+      { id: 'stationery', name: '文房具', emoji: '✏️' },
+      { id: 'medical', name: '医療費', emoji: '🏥' }
+    ];
+
+    let state = {
+      monthlyBudget: 50000,
+      weeklyBudget: 12000,
+      apiKey: '',
+      nmdCount: 0,
+      categories: DEFAULT_CATEGORIES,
+      logs: []
+    };
+
+    let selectedCatIds = ['food'];
+    let splitMode = 'total'; // 'total' | 'split'
+    let currentCompressedImage = null;
+
+    const saved = localStorage.getItem('ouchiKakeiboV3');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        state = {
+          ...state,
+          ...parsed,
+          categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULT_CATEGORIES
+        };
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('ouchiKakeiboV3', JSON.stringify(state));
+      } catch (e) {
+        alert('保存容量がいっぱいに近づいています。古い履歴をいくつか削除すると新しく保存できます。');
+      }
+    }
+
+    function renderCategories() {
+      const grid = document.getElementById('categoryGrid');
+      grid.innerHTML = state.categories.map(cat => {
+        const isSelected = selectedCatIds.includes(cat.id);
+        return `
+          <button type="button" class="cat-chip ${isSelected ? 'selected' : ''}" onclick="toggleCategory('${cat.id}')">
+            <span class="cat-emoji">${cat.emoji}</span>
+            <span>${cat.name}</span>
+          </button>`;
+      }).join('');
+
+      updateMultiCategoryBox();
+    }
+
+    function toggleCategory(catId) {
+      if (selectedCatIds.includes(catId)) {
+        if (selectedCatIds.length === 1) return; // 最低1つは選択状態を維持
+        selectedCatIds = selectedCatIds.filter(id => id !== catId);
+      } else {
+        selectedCatIds.push(catId);
+      }
+      renderCategories();
+    }
+
+    function updateMultiCategoryBox() {
+      const box = document.getElementById('multiCatBox');
+      const splitInputsArea = document.getElementById('splitInputsArea');
+
+      if (selectedCatIds.length >= 2) {
+        box.classList.remove('hidden');
+        if (splitMode === 'split') {
+          splitInputsArea.classList.remove('hidden');
+          splitInputsArea.innerHTML = selectedCatIds.map(id => {
+            const cat = state.categories.find(c => c.id === id);
+            return `
+              <div class="split-row">
+                <span>${cat ? cat.emoji + ' ' + cat.name : id}</span>
+                <input type="number" class="split-amount-input" data-cat-id="${id}" placeholder="金額（円）" inputmode="numeric">
+              </div>`;
+          }).join('');
+        } else {
+          splitInputsArea.classList.add('hidden');
+        }
+      } else {
+        box.classList.add('hidden');
+        splitMode = 'total';
+        document.getElementById('modeTotalBtn').classList.add('active');
+        document.getElementById('modeSplitBtn').classList.remove('active');
+      }
+    }
+
+    function setSplitMode(mode) {
+      splitMode = mode;
+      document.getElementById('modeTotalBtn').classList.toggle('active', mode === 'total');
+      document.getElementBy
