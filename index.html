@@ -830,7 +830,7 @@
       try {
         const base64Data = dataUrl.split(',')[1];
         const prompt = `このレシート画像から以下の3点を抽出し、必ずJSON形式のみで返してください。
-{"date": "MM/DD形式の日付（不明なら空文字）", "store": "店名（不明なら空文字）", "total": 合計金額の数値（整数のみ、不明なら0）}`;
+{"date": "YYYY-MM-DD形式の日付（不明なら空文字）", "store": "店名（不明なら空文字）", "total": 合計金額の数値（整数のみ、不明なら0）}`;
 
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`,
