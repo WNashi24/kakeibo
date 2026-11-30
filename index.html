@@ -810,8 +810,13 @@
     async function handleReceiptUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
-
+      const statusEl = document.getElementById('scanStatus');
+      if (statusEl) {
+        statusEl.textContent = '画像を圧縮中...';
+        statusEl.classList.remove('hidden');
+      }
       currentCompressedImage = await compressImage(file);
+      if (statusEl) statusEl.textContent = '画像圧縮が完了...';
       document.getElementById('receiptPreviewImg').src = currentCompressedImage;
       document.getElementById('receiptConfirmArea').classList.remove('hidden');
       document.getElementById('recDate').value = getTodayStr();
