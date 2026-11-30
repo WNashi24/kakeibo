@@ -835,7 +835,10 @@
     if (!base64Data) {
       throw new Error('画像データの読み込みに失敗しました');
     }
+    const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
 
+      if (statusEl) statusEl.textContent = '利用可能なモデルを確認中...';
     const apiKey = (state.apiKey || '').trim();
     const modelsRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
@@ -860,7 +863,7 @@
     if (!validModel) {
       throw new Error('このAPIキーで利用可能なモデルが見つかりませんでした');
     }
-
+    if (statusEl) statusEl.textContent = `AIで解析中 (${validModel.name.replace('models/', '')})...`;
     const prompt = `このレシート画像から以下の3点を抽出し、必ずJSON形式のみで返してください。
 {"date": "YYYY-MM-DD形式の日付（不明なら空文字）", "store": "店名（不明なら空文字）", "total": 合計金額の数値（整数のみ、不明なら0）}`;
 
@@ -868,7 +871,7 @@
       `https://generativelanguage.googleapis.com/v1beta/${validModel.name}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },signal: controller.signal,
         body: JSON.stringify({
           contents: [
             {
@@ -881,7 +884,7 @@
         })
       }
     );
-
+    clearTimeout(timeoutId);
     if (!response.ok) {
       const errText = await response.text();
       throw new Error(`API通信エラー [${validModel.name}] (${response.status}): ${errText}`);
@@ -929,12 +932,17 @@
       statusEl.textContent = '読み取りが完了しました';
     }
   } catch (e) {
+    clearTimeout(timeoutId);
     console.error(e);
+    const message =
+        e && e.name === 'AbortError'
+          ? '通信がタイムアウトしました（20秒以内に応答がありませんでした）'
+          : e.message;
     if (statusEl) {
-      statusEl.textContent = '読み取りエラー: ' + e.message;
+      statusEl.textContent = '読み取りエラー: ' + message;
       statusEl.classList.remove('hidden');
     }
-    alert('読み取りに失敗しました: ' + e.message);
+    alert('読み取りに失敗しました: ' + message);
   } finally {
     if (statusEl && !statusEl.textContent.startsWith('読み取りエラー')) {
       statusEl.classList.add('hidden');
