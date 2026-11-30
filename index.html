@@ -908,7 +908,7 @@
     }
 
     const parsed = JSON.parse(jsonMatch[0]);
-
+    console.log('parsed:', parsed);
     if (parsed.date) {
       const normalizedDate = String(parsed.date).trim().replace(/\//g, '-');
       const dateEl = document.getElementById('recDate');
@@ -945,7 +945,7 @@
     alert('読み取りに失敗しました: ' + message);
   } finally {
     if (statusEl && !statusEl.textContent.startsWith('読み取りエラー')) {
-      statusEl.classList.add('hidden');
+      // statusEl.classList.add('hidden');
     }
   }
 }
