@@ -838,7 +838,8 @@
 
     const apiKey = (state.apiKey || '').trim();
     const modelsRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+      { signal: controller.signal }
     );
     if (!modelsRes.ok) {
       const errText = await modelsRes.text();
