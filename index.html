@@ -860,8 +860,8 @@
     );
 
     const validModel =
-      candidates.find((m) => /gemini-3\.8.*flash|flash.*3\.8/i.test(m.name)) ||
-      candidates.find((m) => /3\.8|3\./i.test(m.name) && /flash/i.test(m.name)) ||
+      candidates.find((m) => /2\.5.*flash|2\.0.*flash/i.test(m.name) && !/lite/i.test(m.name)) ||
+      candidates.find((m) => /flash/i.test(m.name)) ||
       candidates.slice().reverse().find((m) => /flash/i.test(m.name)) ||
       candidates[0];
 
